@@ -28,8 +28,16 @@ export const ik = (ad, cls = '') => ham(`<svg class="ik ${cls}" aria-hidden="tru
 let adres = y => y; export const adresKur = f => { adres = f; };
 export const cizim = (aile, boy = 64) => { const f = D.aile.get(aile)?.foto, s = `width:${+boy}px;height:${+boy}px;border-radius:${Math.round(boy * .27)}px`; return f ? h`<img class="yf" src="${adres(fotoAdres(f, 1))}" style="${s}" alt="" loading="lazy" decoding="async">` : h`<span class="yf bosyf" style="${s}">${ik('piring')}</span>`; };
 
-export const puan = p => p == null ? '–' : p >= 9.95 ? '10' : (Math.round(p * 10) / 10).toFixed(1);
-export const skor = (p, cls = '') => h`<span class="skor ${cls}${p < 7 ? ' erik' : ''}"><span>${puan(p)}</span></span>`;
+/* Yıldızlar: puan 1-5. Ortalama tek ondalıkla yazılır (Endonezce ve Türkçede virgülle) */
+const virgul = s => typeof document !== 'undefined' && document.documentElement.lang === 'en' ? s : s.replace('.', ',');
+export const puan = p => p == null ? '–' : virgul((Math.round(p * 10) / 10).toFixed(1));
+export const YILDIZ = 'M12 2.6l2.75 5.92 6.45.83-4.75 4.45 1.22 6.42L12 17.08l-5.67 3.14 1.22-6.42L2.8 9.35l6.45-.83Z';
+export const yildizIk = (boy = 18, cls = '') => ham(`<svg class="ys ${cls}" aria-hidden="true" viewBox="0 0 24 24" width="${boy}" height="${boy}"><path d="${YILDIZ}"/></svg>`);
+const serit5 = b => `<svg aria-hidden="true" viewBox="0 0 128 24" width="${b * 128 / 24}" height="${b}">${[0, 1, 2, 3, 4].map(i => `<path transform="translate(${i * 26} 0)" d="${YILDIZ}"/>`).join('')}</svg>`;
+/* Beş yıldızlık şerit; ortalama 4,6 ise beşinci yıldız yarıdan çok dolar */
+export const yildizlar = (p, boy = 18, cls = '') => { const g = boy * 128 / 24, tam = Math.floor(p || 0), en = p ? (tam * 26 + (p - tam) * 24) / 24 * boy : 0; return ham(`<span class="yl ${cls}" role="img" aria-label="${p == null ? '–' : puan(p)} / 5" style="width:${g}px;height:${boy}px">${serit5(boy)}<i style="width:${en}px">${serit5(boy)}</i></span>`); };
+/* Kısa biçim: yıldız ve sayı */
+export const puanEt = (p, cls = '') => h`<span class="pe ${cls}">${yildizIk(cls.includes('b') ? 22 : 16)}${puan(p)}</span>`;
 export const gel = () => ham('<i class="gel" aria-hidden="true"></i>');
 export const AVA_RENK = ['#A5123F', '#C08A3A', '#2F7A5C', '#6A55A6', '#2F7691', '#B4562C', '#8C3F6E', '#6F6673'];
 export const ava = (k, boy = 38) => { const a = k?.avatar || {}; return h`<span class="ava" style="width:${boy}px;height:${boy}px;--ar:${AVA_RENK[a.r] || AVA_RENK[0]}">${cizim(D.aile.has(a.c) ? a.c : 'klepon', boy)}</span>`; };

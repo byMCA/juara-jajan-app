@@ -1,7 +1,7 @@
 {
   "name": "Juara Jajan",
   "short_name": "Juara Jajan",
-  "description": "Catat, adu, dan temukan jajanan juara bareng teman.",
+  "description": "Beri bintang, tulis ulasan, dan temukan restoran terbaik untuk setiap makanan.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
@@ -34,7 +34,7 @@
   ],
   "shortcuts": [
     {
-      "name": "Catat jajanan",
+      "name": "Nilai makanan",
       "url": "./#/catat",
       "icons": [
         {
@@ -44,8 +44,8 @@
       ]
     },
     {
-      "name": "Duel kilat",
-      "url": "./#/duel",
+      "name": "Restoran terbaik",
+      "url": "./#/jelajah",
       "icons": [
         {
           "src": "./ikon/192.png",
