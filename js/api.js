@@ -1,6 +1,6 @@
 // API bağlantısı. Çevrimdışıyken son görülen yanıtlar gösterilir. Demo modunda hiçbir istek dışarı çıkmaz.
 export const KOK = new URL('../', import.meta.url);
-export const S = { ben: null, dil: 'id', tema: 0, kota: '', konum: null, demo: null, cevrimdisi: false, sonra: null };
+export const S = { ben: null, dil: 'id', tema: 0, kota: '', konum: null, demo: null, yerel: null, cevrimdisi: false, sonra: null };
 export class Hata extends Error { constructor(kod, durum = 0, ek = {}) { super(kod); this.kod = kod; this.durum = durum; this.ek = ek; } }
 
 /* Tarayıcı deposu her yerde açık olmayabilir (gizli sekme, gömülü sayfa) */
@@ -14,7 +14,7 @@ const bellek = new Map(), VERI = 'jj-veri';
 let dustu = () => { }; export const oturumDusunce = f => { dustu = f; };
 
 export async function istek(metot, yol, govde, ek = {}) {
-  if (S.demo) return S.demo.istek(metot, yol, govde);
+  const ic = S.demo || S.yerel; if (ic) return ic.istek(metot, yol, govde);
   let r; const form = govde instanceof FormData;
   try {
     r = await fetch('/api' + yol, { method: metot, credentials: 'same-origin', headers: { 'X-JJ': 'web', 'X-Cihaz': cihaz, ...(govde && !form ? { 'Content-Type': 'application/json' } : {}), ...ek }, body: govde ? (form ? govde : JSON.stringify(govde)) : undefined });
@@ -26,13 +26,13 @@ export async function istek(metot, yol, govde, ek = {}) {
 export const gonder = (yol, govde = {}, ek) => istek('POST', yol, govde, ek);
 /* GET: yanıt hem bellekte hem diskte saklanır */
 export async function al(yol, ek) {
-  try { const v = await istek('GET', yol, undefined, ek); S.cevrimdisi = false; bellek.set(yol, v); if (bellek.size > 90) bellek.delete(bellek.keys().next().value); if (!S.demo && S.ben) globalThis.caches?.open(VERI).then(c => c.put('/_v' + yol, new Response(JSON.stringify(v)))).catch(() => { }); return v; } catch (e) { if (e.kod === 'jaringan') S.cevrimdisi = true; throw e; }
+  try { const v = await istek('GET', yol, undefined, ek); S.cevrimdisi = false; bellek.set(yol, v); if (bellek.size > 90) bellek.delete(bellek.keys().next().value); if (!S.demo && !S.yerel && S.ben) globalThis.caches?.open(VERI).then(c => c.put('/_v' + yol, new Response(JSON.stringify(v)))).catch(() => { }); return v; } catch (e) { if (e.kod === 'jaringan') S.cevrimdisi = true; throw e; }
 }
-export async function eski(yol) { if (bellek.has(yol)) return bellek.get(yol); if (S.demo) return null; try { const r = await caches.match('/_v' + yol); return r ? await r.json() : null; } catch { return null; } }
+export async function eski(yol) { if (bellek.has(yol)) return bellek.get(yol); if (S.demo || S.yerel) return null; try { const r = await caches.match('/_v' + yol); return r ? await r.json() : null; } catch { return null; } }
 export const unut = () => { bellek.clear(); try { caches.delete(VERI); caches.delete('jj-peta'); } catch { /* */ } };
 
 export async function fotoYukle(f, tur, canli) {
-  if (S.demo) return S.demo.foto(f, tur);
+  const ic = S.demo || S.yerel; if (ic) return ic.foto(f, tur);
   const d = new FormData(); d.append('tur', tur); d.append('langsung', canli ? '1' : '0'); d.append('foto', f.buyuk, 'foto.jpg'); d.append('kucuk', f.kucuk, 'kucuk.jpg'); return istek('POST', '/foto', d);
 }
 /* Seçilen fotoğrafı döndürür, küçültür, yeniden sıkıştırır: konum gibi gizli bilgiler (EXIF) silinir */

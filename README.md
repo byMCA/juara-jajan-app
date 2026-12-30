@@ -1,7 +1,7 @@
 # Juara Jajan
 
-Versi contoh yang berjalan tanpa server: https://bymca.github.io/juara-jajan-app/
+Catat jajananmu, adu satu lawan satu, dan lihat mana juaranya: https://bymca.github.io/juara-jajan-app/
 
-Orang, tempat, dan nilai di dalamnya adalah data contoh, bukan sungguhan. Yang kamu catat tidak dikirim ke mana pun.
+Versi ini berjalan tanpa server. Catatan, tempat, dan foto disimpan di HP kamu sendiri. Tidak ada akun, iklan, atau pelacak.
 
-Foto katalog berasal dari Wikimedia Commons. Nama fotografer dan lisensinya ada di Pengaturan > Sumber foto.
+Foto katalog berasal dari Wikimedia Commons. Nama fotografer dan lisensinya ada di Profil > Pengaturan > Sumber foto.

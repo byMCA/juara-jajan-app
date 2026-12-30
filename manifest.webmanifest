@@ -1,5 +1,5 @@
 {
-  "name": "Juara Jajan (contoh)",
+  "name": "Juara Jajan",
   "short_name": "Juara Jajan",
   "description": "Catat, adu, dan temukan jajanan juara bareng teman.",
   "lang": "id",
@@ -30,6 +30,28 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catat jajanan",
+      "url": "./#/catat",
+      "icons": [
+        {
+          "src": "./ikon/192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Duel kilat",
+      "url": "./#/duel",
+      "icons": [
+        {
+          "src": "./ikon/192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

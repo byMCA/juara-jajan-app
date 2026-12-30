@@ -66,14 +66,14 @@ async function katalogAl() {
   return tazele();
 }
 const json = y => fetch(new URL(y, KOK)).then(r => { if (!r.ok) throw new Error(y); return r.json(); });
-export async function basla(demo) {
+export async function basla(demo, yerel) {
   S.dil = depo.al('dil') || 'id'; temaSec(+depo.al('tema') || 0); document.documentElement.lang = S.dil;
-  if (demo) { S.demo = demo; D.marka = demo.marka; D.metin = demo.metin; katalogKur(demo.katalog); } else { const [m, x, k] = await Promise.all([json('veri/marka.json'), json('veri/metin.json'), katalogAl()]); D.marka = m; D.metin = x; katalogKur(k); }
+  if (demo) { S.demo = demo; D.marka = demo.marka; D.metin = demo.metin; katalogKur(demo.katalog); } else if (yerel) { const [m, x] = await Promise.all([json('veri/marka.json'), json('veri/metin.json')]); S.yerel = yerel; D.marka = m; D.metin = x; katalogKur(yerel.katalog); } else { const [m, x, k] = await Promise.all([json('veri/marka.json'), json('veri/metin.json'), katalogAl()]); D.marka = m; D.metin = x; katalogKur(k); }
   sekmeCiz(); $('#acilis')?.remove(); const ilk = location.hash.length > 1 ? location.hash.slice(1) : /^\/(a|u)\//.test(location.pathname) ? location.pathname + (/^\?k=[\w-]+$/.test(location.search) ? location.search : '') : '/';
   if (demo) { new MutationObserver(() => temaSec(S.tema)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); benYaz(demo.ben()); S.kota = S.ben.kota.id; const y = demo.ilk && demo.ilk !== '/' ? demo.ilk : ROTA.some(([re]) => re.test(ilk)) ? ilk : '/'; git('/'); if (y !== '/' && y !== '/masuk') git(y); return; }
-  try { benYaz(await istek('GET', '/ben')); S.kota = S.ben.kota.id; if (S.ben.dil && S.ben.dil !== S.dil) { S.dil = S.ben.dil; depo.koy('dil', S.dil); sekmeCiz(); } } catch (e) { if (e.kod === 'jaringan') { const r = await caches.match('/_v/beranda').then(x => x?.json()).catch(() => null); if (r) { benYaz(r.ben); S.kota = r.ben.kota.id; S.cevrimdisi = true; } } }
+  try { benYaz(await istek('GET', '/ben')); S.kota = S.ben.kota.id; if (S.ben.dil && S.ben.dil !== S.dil) { S.dil = S.ben.dil; depo.koy('dil', S.dil); sekmeCiz(); } } catch (e) { if (e.kod === 'jaringan' && !S.yerel) { const r = await caches.match('/_v/beranda').then(x => x?.json()).catch(() => null); if (r) { benYaz(r.ben); S.kota = r.ben.kota.id; S.cevrimdisi = true; } } }
   const acik = ROTA.find(([re]) => re.test(ilk)); if (S.ben) { git('/'); if (ilk !== '/' && acik && ilk !== '/masuk') git(ilk); } else { S.donus = ilk !== '/' && !/^\/masuk/.test(ilk) ? ilk : null; git(acik?.[2] ? ilk : '/masuk'); if (acik?.[2]) S.donus = null; }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { }); addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.kurTeklif = e; }); navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.git && S.ben) git(e.data.git); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(S.yerel ? new URL('sw.js', KOK) : '/sw.js').catch(() => { }); addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.kurTeklif = e; }); navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.git && S.ben) git(e.data.git); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) yigin.at(-1)?.el?._tazele?.(); }); addEventListener('online', () => yigin.at(-1)?.el?._yenile?.());
 }
 export { yenidenCiz };

@@ -23,7 +23,7 @@ export const amblem = (n, boy) => cz(D.marka.amblem[n] || D.marka.amblem[0], boy
 export const avaR = (k, boy = 48) => k?.rutbe == null ? ava(k, boy) : h`<span class="avar" style="width:${boy}px;height:${boy}px">${ava(k, boy)}${amblem(k.rutbe, Math.round(boy * .42))}</span>`;
 /* Önizlemede resimler tek pakette gelir (S.demo.paket); istenen resim ilk kullanıldığında açılır */
 const acilan = new Map(), paketten = ad => { const v = S.demo.paket?.[ad]; if (!v) return ''; if (!acilan.has(ad)) acilan.set(ad, URL.createObjectURL(new Blob([Uint8Array.from(atob(v), c => c.charCodeAt(0))], { type: 'image/jpeg' }))); return acilan.get(ad); };
-export const foto = y => { if (!y || !S.demo || /^(blob|data|https?):/.test(y)) return y || ''; const yol = y.replace(/^\/|\?.*$/g, ''); return paketten(yol.replace(/^makanan\/|\.jpg$/g, '')) || new URL(yol, KOK).href; };
+export const foto = y => { if (y && S.yerel && y.startsWith('lokal:')) return S.yerel.adres(y); if (!y || !(S.demo || S.yerel) || /^(blob|data|https?):/.test(y)) return y || ''; const yol = y.replace(/^\/|\?.*$/g, ''); return S.demo && paketten(yol.replace(/^makanan\/|\.jpg$/g, '')) || new URL(yol, KOK).href; };
 adresKur(foto);
 export const resim = (y, cls = '', ek = '') => y ? h`<img class="${cls}" src="${foto(y)}" alt="" loading="lazy" decoding="async"${ham(ek)}>` : h`<span class="${cls}" style="display:block;background:var(--yuzey2)"></span>`;
 /* Katalog resmi: fotoğraf yoksa ailenin çıkartması aynı ölçüdeki kutuda durur. Yalnız kataloğu gezerken kullanılır;
