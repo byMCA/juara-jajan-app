@@ -1,4 +1,3 @@
-// Açılış, gezinme, dokunma dağıtıcısı, oturum, tema ve dil
 import { S, KOK, depo, istek, al, oturumDusunce, unut } from './api.js';
 import { h, D, ik, $, t, EYLEM, yaprakKapat, hataTost, benYaz, galeriKay } from './ortak.js';
 import { katalogKur } from './cekirdek.js';
@@ -12,9 +11,8 @@ export const SURUM = '1.0.0';
 
 const ROTA = [[/^\/$/, E.beranda], [/^\/jelajah$/, E.jelajah], [/^\/liga$/, E.liga], [/^\/profil$/, E.profil], [/^\/kategori\/([\w-]+)$/, E.kategori], [/^\/papan\/([\w-]+)$/, E.papan], [/^\/radar$/, E.radar], [/^\/peta$/, P.peta], [/^\/peta\/(\d+)$/, P.peta], [/^\/cari$/, E.cari], [/^\/yer\/(\d+)$/, E.yer], [/^\/jajan\/(\d+)$/, E.jajan], [/^\/u\/([a-z0-9._]+)(?:\?k=([\w-]+))?$/, E.kisi], [/^\/u\/([a-z0-9._]+)\/rak\/([\w-]+)$/, E.raf], [/^\/catat$/, A.catat], [/^\/festival$/, F.festival], [/^\/acara-baru\/([\w-]+)$/, F.acaraKur], [/^\/a\/(\w+)$/, F.acara, 1], [/^\/bildirim$/, Y.bildirim], [/^\/foto-sumber$/, Y.fotoSumber], [/^\/teman$/, T.teman], [/^\/tambah-teman$/, T.tambah], [/^\/qr$/, T.qrku], [/^\/pindai$/, T.pindai], [/^\/atur$/, Y.atur], [/^\/profil-duzen$/, Y.profilDuzen], [/^\/klaim\/(\d+)$/, Y.klaim], [/^\/masuk$/, A.giris, 1]];
 const SEKME = ['/', '/jelajah', '/liga', '/profil'], yigin = [], uyg = $('#uygulama');
-const kaydet = (metot, yol) => { try { history[metot]({ n: yigin.length }, '', location.pathname.startsWith('/a/') || location.pathname.startsWith('/u/') ? '/#' + yol : '#' + yol); } catch { /* gömülü sayfada geçmiş kapalı olabilir */ } };
+const kaydet = (metot, yol) => { try { history[metot]({ n: yigin.length }, '', location.pathname.startsWith('/a/') || location.pathname.startsWith('/u/') ? '/#' + yol : '#' + yol); } catch { } };
 
-/* Ekran kapanırken kamera ve harita gibi açık kaynaklar da bırakılır */
 const kaldir = x => { if (!x?.el) return; x.el._gizle?.(); x.el._sil?.(); x.el.remove(); x.el = null; };
 
 export function git(yol, { degis = false } = {}) {
@@ -38,31 +36,27 @@ function goster(yon) {
 const yenidenCiz = () => { sekmeCiz(); for (const x of yigin) kaldir(x); if (yigin.length) goster(0); };
 function sekmeCiz() { $('.sekme').innerHTML = h`${[['/', 'rumah', 'beranda'], ['/jelajah', 'jelajah', 'jelajah']].map(([y, i, k]) => h`<button data-e="git" data-y="${y}">${ik(i)}${t(k)}</button>`)}<button class="ekle" data-e="git" data-g="/catat" aria-label="${t('catat')}">${ik('kamera')}</button>${[['/liga', 'piala', 'liga'], ['/profil', 'orang', 'profil']].map(([y, i, k]) => h`<button data-e="git" data-y="${y}">${ik(i)}${t(k)}</button>`)}`; }
 
-/* ---- dokunma ve yazma tek yerden dağıtılır ---- */
 const kap = e => e.closest('.perde') || e.closest('.ekran');
 uyg.addEventListener('click', o => { const b = o.target.closest('[data-e]'); if (!b || b.disabled) return; const ad = b.dataset.e, k = kap(b), f = k?._e?.[ad] || (k?.classList.contains('perde') ? null : k?._e?.[ad]) || EYLEM[ad]; if (f) { o.stopPropagation(); Promise.resolve(f(b, o)).catch(hataTost); } });
 uyg.addEventListener('input', o => { const i = o.target, ad = i.dataset?.i; if (ad) kap(i)?._i?.[ad]?.(i.value, i); });
 uyg.addEventListener('keydown', o => { if (o.key === 'Escape') yaprakKapat(); if (o.key === 'Enter' && o.target.tagName === 'INPUT') { o.target.blur(); const k = kap(o.target), b = o.target.parentElement?.querySelector?.('button[data-e=bekle]'); if (b) b.click(); else k && 0; } });
 uyg.addEventListener('scroll', o => { if (o.target.classList?.contains('galeri')) galeriKay(o.target); }, { capture: true, passive: true });
 uyg.addEventListener('focusin', o => { if (/INPUT|TEXTAREA/.test(o.target.tagName)) setTimeout(() => o.target.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 280); });
-Object.assign(EYLEM, { belge: b => E.belgeAc(b.dataset.y), git: b => git(b.dataset.g || b.dataset.y), geri, pasang: E.pasang, yenile: b => { const k = kap(b); (k._yenile || (() => goster(0)))(); }, kart: b => A.kart(+b.dataset.id) });
+Object.assign(EYLEM, { belge: b => E.belgeAc(b.dataset.y), git: b => git(b.dataset.g || b.dataset.y), geri, pasang: E.pasang, kmenu: E.kayitMenu, yenile: b => { const k = kap(b); (k._yenile || (() => goster(0)))(); }, kart: b => A.kart(+b.dataset.id) });
 
-/* ---- oturum, dil, görünüm ---- */
 export function girildi(ben, yeni) { benYaz(ben); S.kota = ben.kota.id; if (ben.dil && ben.dil !== S.dil) { S.dil = ben.dil; depo.koy('dil', ben.dil); } sekmeCiz(); while (yigin.length) kaldir(yigin.pop()); const y = S.donus; S.donus = null; git('/'); if (y && y !== '/') git(y); if (yeni) setTimeout(() => { if (E.iphone() && !E.kurulu() && !S.demo) E.pasang(); }, 900); }
 export function cikildi() { S.ben = null; S.sonra = null; depo.sil(); unut(); while (yigin.length) kaldir(yigin.pop()); git('/masuk'); }
 export function dilSec(d, sessiz) { S.dil = d; depo.koy('dil', d); document.documentElement.lang = d; if (S.ben) istek('PATCH', '/ben', { dil: d }).catch(() => { }); sekmeCiz(); if (!sessiz) { const u = yigin.at(-1); for (const x of yigin) if (x !== u) kaldir(x); } }
-export function temaSec(n) { // 0 telefonla aynı, 1 açık, 2 koyu; önizlemede gösteren sayfanın teması (data-theme) geçerli
+export function temaSec(n) {
   S.tema = n; depo.koy('tema', n); const k = document.documentElement, dis = k.dataset.theme, koyu = n === 2 || (!n && (dis ? dis === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches));
-  k.dataset.tema = koyu ? 'koyu' : 'acik'; $('meta[name=theme-color]')?.setAttribute('content', koyu ? '#100D12' : '#F4F3F5');
+  k.dataset.tema = koyu ? 'koyu' : 'acik'; $('meta[name=theme-color]')?.setAttribute('content', koyu ? '#130C12' : '#FBF2EC');
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => temaSec(S.tema));
 oturumDusunce(() => cikildi());
 
-/* ---- açılış ---- */
-/* Katalog büyük: saklı kopyayla hemen açılır, yenisi arkadan iner. İnternet yokken de uygulama açılabilsin diye saklanır. */
 async function katalogAl() {
-  const tazele = async () => { const r = await fetch('/api/katalog'); if (!r.ok) throw new Error('katalog'); try { await (await caches.open('jj-katalog')).put('/_katalog', r.clone()); } catch { /* depo kapalı olabilir */ } return r.json(); };
-  try { const e = await caches.match('/_katalog'); if (e) { tazele().catch(() => { }); return e.json(); } } catch { /* */ }
+  const tazele = async () => { const r = await fetch('/api/katalog'); if (!r.ok) throw new Error('katalog'); try { await (await caches.open('jj-katalog')).put('/_katalog', r.clone()); } catch { } return r.json(); };
+  try { const e = await caches.match('/_katalog'); if (e) { tazele().catch(() => { }); return e.json(); } } catch { }
   return tazele();
 }
 const json = y => fetch(new URL(y, KOK)).then(r => { if (!r.ok) throw new Error(y); return r.json(); });

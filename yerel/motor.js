@@ -1,13 +1,9 @@
-/* Sunucu yokken uygulamanın veri katmanı: yalnız bu telefondaki gerçek kayıtlar. İçinde hiç örnek kişi, mekan ya da puan yoktur.
-   iPhone web uygulaması ve Android aynı dosyayı çalıştırır (Android'de Rhino), bu yüzden yazımı bilerek eski JavaScript'tir.
-   Yanıt biçimleri sunucu/api.mjs ile aynıdır; test/yerel.test.mjs ikisini karşılaştırır. */
 var JJMotor = function (ortam) {
   'use strict';
   var KAT = ortam.katalog, FEST = ortam.festival, S = ortam.durum || null, simdi = ortam.simdi || function () { return Math.floor(Date.now() / 1000); };
-  var ESIK = [1, 5, 10, 17, 26, 37, 50], R = Math.PI / 180, EN_FOTO = 5, OY_ESIGI = 10, YER_OY = 5, ULASAN_AZ = 20, ULASAN_GUN = 3;
+  var ESIK = [1, 3, 7, 12, 19, 28, 40, 55], R = Math.PI / 180, EN_FOTO = 5, OY_ESIGI = 10, YER_OY = 5, ULASAN_AZ = 20, ULASAN_GUN = 3;
   var AILE = {}, KATEGORI = {}, i0; for (i0 = 0; i0 < KAT.aileler.length; i0++) AILE[KAT.aileler[i0].id] = KAT.aileler[i0];
   function bos() { return { v: 2, no: 0, ben: null, yer: [], yemek: [], kayit: [], gorev: {}, lencana: [], bildirim: [], acara: [], istek: [], xp: {}, ulasan: { gun: '', n: 0 } }; }
-  /* eski sürümün kayıtları (10 üzerinden puan) yıldıza çevrilir, hiçbir kayıt kaybolmaz */
   if (S && S.v === 1) { (S.kayit || []).forEach(function (k) { k.skor = Math.max(1, Math.min(5, Math.round(k.skor / 2))); delete k.his; }); S.v = 2; S.ulasan = { gun: '', n: 0 }; delete S.sirala; delete S.secim; }
   if (!S || S.v !== 2) S = bos();
   function hata(kod, durum, ek) { var e = new Error(kod); e.kod = kod; e.durum = durum || 400; e.ek = ek || {}; return e; }
@@ -19,7 +15,6 @@ var JJMotor = function (ortam) {
   function tekil(l, f) { var g = {}, n = []; l.forEach(function (x) { var a = f(x); if (!g['_' + a]) { g['_' + a] = 1; n.push(a); } }); return n; }
   function metin(v, en, kod, az) { var s = String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim(); if (s.length > en || s.length < (az || 0)) throw hata(kod); return s; }
   function iki(n) { return (n < 10 ? '0' : '') + n; }
-  /* günler Batı Endonezya saatiyle (WIB) değişir, sunucudaki gibi */
   function tarih(d) { return d.getUTCFullYear() + '-' + iki(d.getUTCMonth() + 1) + '-' + iki(d.getUTCDate()); }
   function gun(t) { return tarih(new Date(((t || simdi()) + 25200) * 1000)); }
   function hafta(t) { var d = new Date(((t || simdi()) + 25200) * 1000); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return tarih(d); }
@@ -31,16 +26,14 @@ var JJMotor = function (ortam) {
   function foto(k) { return k ? 'lokal:' + k : null; }
   function kucuk(k) { return k ? 'lokal:' + k + '-k' : null; }
 
-  /* ---- seviye, görev, rozet ---- */
   function lt(L) { return 10 * (L - 1) * (L + 4); }
   function lapisBul(xp) { return Math.max(1, Math.floor((-3 + Math.sqrt(9 + 4 * (4 + xp / 10))) / 2 + 1e-9)); }
   function rutbeBul(L) { var r = 0; ESIK.forEach(function (e, i) { if (L >= e) r = i; }); return r; }
   function seviye(xp) { var L = lapisBul(xp); return { xp: xp, lapis: L, lapis_xp: xp - lt(L), lapis_hedef: lt(L + 1) - lt(L), rutbe: rutbeBul(L) }; }
-  function kisa() { var b = S.ben, L = lapisBul(b.xp); return { kadi: b.kadi, ad: b.ad, avatar: { c: b.avatar.c, r: b.avatar.r }, rutbe: rutbeBul(L), lapis: L }; }
+  function kisa() { var b = S.ben, L = lapisBul(b.xp); return { kadi: b.kadi, ad: b.ad, avatar: { c: b.avatar.c, r: b.avatar.r, f: b.foto ? kucuk(b.foto) : null }, rutbe: rutbeBul(L), lapis: L }; }
   function xpVer(n) { var h = hafta(), a = lapisBul(S.ben.xp), b; S.ben.xp += n; S.xp[h] = (S.xp[h] || 0) + n; b = lapisBul(S.ben.xp); if (b > a) bildir('lapis', { lapis: b, rutbe: rutbeBul(b), yeni_rutbe: rutbeBul(b) > rutbeBul(a) }); return n; }
   function bildir(tur, veri, sessiz) { S.bildirim.unshift({ id: yeni(), tur: tur, veri: veri || {}, baca: false, zaman: simdi() }); S.bildirim = S.bildirim.slice(0, 60); }
   var GOREV = { jajan1: ['kayit', 1, 20], ulas1: ['ulasan', 1, 15], istek1: ['istek', 1, 8], papan1: ['papan', 1, 6], baru1: ['stiker', 1, 30] }, HAFTALIK = { jenis5: ['stiker_hafta', 5, 80], ulas5: ['ulasan', 5, 50] };
-  /* sunucudaki başkasını gerektiren görevler (takip, imrenme, mühür) tek telefonda bitirilemeyeceği için verilmez */
   function gunluk(g) { var h = 0, i, k = ['ulas1', 'istek1', 'papan1']; for (i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) % 9973; return ['jajan1', k[h % 3], 'baru1']; }
   function festAktif(t) { t = t || simdi(); return FEST.filter(function (f) { return f.bas <= t && f.bit > t; }); }
   function festGorev(f) { return f.gorevler.filter(function (q) { return q.tur !== 'ngiler'; }); }
@@ -66,11 +59,10 @@ var JJMotor = function (ortam) {
   }
   function seriIsle() { var h = hafta(); if (S.ben.seriHafta === h) return; S.ben.seri = S.ben.seriHafta === hafta(simdi() - 7 * 86400) ? (S.ben.seri || 0) + 1 : 1; S.ben.seriHafta = h; }
 
-  /* ---- biçimler ---- */
   function aktif() { return S.kayit.filter(function (k) { return !k.eski; }); }
   function benBic() {
     var b = S.ben, l = aktif(), t = tekil(l, function (k) { return k.yer; }).length, a = {}, v = kisa(), s = seviye(b.xp); l.forEach(function (k) { a[k.aile] = (a[k.aile] || 0) + 1; });
-    return { no: 1, kadi: v.kadi, ad: v.ad, avatar: v.avatar, xp: s.xp, lapis: s.lapis, lapis_xp: s.lapis_xp, lapis_hedef: s.lapis_hedef, rutbe: s.rutbe, kota: kotaBic(b.kota), bio: b.bio || '', dil: b.dil, gizli: !!b.gizli, lig: 0, seri: b.seriHafta && b.seriHafta >= hafta(simdi() - 7 * 86400) ? b.seri : 0, jajan: l.length, tempat: t, stiker: Object.keys(a).length, raf: say(Object.keys(a), function (x) { return a[x] >= 3; }), takipci: 0, takip: 0, bildirim: say(S.bildirim, function (x) { return !x.baca; }), esik: OY_ESIGI, sayilir: t >= OY_ESIGI };
+    return { no: 1, kadi: v.kadi, ad: v.ad, avatar: v.avatar, xp: s.xp, lapis: s.lapis, lapis_xp: s.lapis_xp, lapis_hedef: s.lapis_hedef, rutbe: s.rutbe, ikaz: null, kota: kotaBic(b.kota), bio: b.bio || '', dil: b.dil, gizli: !!b.gizli, lig: 0, seri: b.seriHafta && b.seriHafta >= hafta(simdi() - 7 * 86400) ? b.seri : 0, jajan: l.length, tempat: t, stiker: Object.keys(a).length, raf: say(Object.keys(a), function (x) { return a[x] >= 3; }), takipci: 0, takip: 0, bildirim: say(S.bildirim, function (x) { return !x.baca; }), esik: OY_ESIGI, sayilir: t >= OY_ESIGI };
   }
   function yb(y, ek) { var v = { id: y.id, ad: y.ad, tur: y.tur, lat: y.lat, lng: y.lng, kota: kotaBic(y.kota), alamat: y.alamat || '', foto: foto(y.foto), kucuk: kucuk(y.foto), rutbe: 1, segel: false, ipucu: null, jam: '', harga: 0, resmi: false, durum: 'onayli' }; Object.keys(ek || {}).forEach(function (k) { v[k] = ek[k]; }); return v; }
   function kb(k) {
@@ -81,14 +73,12 @@ var JJMotor = function (ortam) {
   function yerim(id) { var y = idBul(S.yer, id); if (!y) throw hata('tidak_ada', 404); return y; }
   function kisiAd(ad) { if (ad !== S.ben.kadi) throw hata('butuh_server', 409); }
 
-  /* ---- yıldızlar: kişisel liste yıldıza göre, eşitlikte yeni olan önde; sunucudakiyle aynı ---- */
   function yildiz(v) { if (typeof v !== 'number' || v % 1 || v < 1 || v > 5) throw hata('bintang_wajib'); return v; }
   function sirali(aile) { return S.kayit.filter(function (k) { return k.aile === aile && !k.eski; }).sort(function (a, b) { return b.skor - a.skor || b.id - a.id; }); }
   function siraYaz(aile) { sirali(aile).forEach(function (x, i) { x.sira = i + 1; }); }
   function on1(n) { return Math.round(n * 10) / 10; }
   function ortala(l) { var d = [0, 0, 0, 0, 0], t = 0; l.forEach(function (k) { d[k.skor - 1]++; t += k.skor; }); return { skor: l.length ? on1(t / l.length) : null, n: l.length, bintang: d }; }
   function ulasanXp(k) { if ((k.nota || '').length < ULASAN_AZ || k.ulasXp) return 0; var g = gun(); if (S.ulasan.gun !== g) S.ulasan = { gun: g, n: 0 }; if (S.ulasan.n >= ULASAN_GUN) return 0; S.ulasan.n++; k.ulasXp = 1; return xpVer(10); }
-  /* Aynı yemek, farklı restoranlar. Yalnız bu telefondaki yıldızlar; tek kişinin oyu sıralamayı kesinleştirmez, kural sunucudakiyle aynı */
   function pano(aile, kota) {
     var m = {}, l = []; aktif().forEach(function (k) { var y = idBul(S.yer, k.yer); if (k.aile !== aile || (kota && y.kota !== kota)) return; if (!m[y.id]) { m[y.id] = { yer: y, l: [] }; l.push(m[y.id]); } m[y.id].l.push(k); });
     l.forEach(function (x) { x.l.sort(function (a, b) { return b.id - a.id; }); x.ort = ortala(x.l).skor; });
@@ -98,7 +88,6 @@ var JJMotor = function (ortam) {
   function yerOzet(y, aile) { var l = aktif().filter(function (k) { return k.yer === y.id && (!aile || k.aile === aile); }).sort(function (a, b) { return b.skor - a.skor; }); return { aile: l[0] ? l[0].aile : null, skor: ortala(l).skor }; }
   function lig() { var x = S.xp[hafta()] || 0, v = kisa(); v.xp = x; v.ben = true; return { lig: 0, bitis: haftaBas() + 7 * 86400, naik: x ? 1 : 0, turun: 0, sira: x ? 1 : 0, uye: x ? [v] : [] }; }
 
-  /* ---- buluşma ---- */
   function acaraAl(kod) { var a = bul(S.acara, function (x) { return x.kod === kod; }); if (!a) throw hata('tidak_ada', 404); return a; }
   function acaraBic(a) {
     var f = idBul(FEST, a.festival), v = kisa(), var_ = function (l, id) { return l.indexOf(id) >= 0; };
@@ -106,7 +95,6 @@ var JJMotor = function (ortam) {
   }
   function acaraOz(a) { return { kod: a.kod, ad: a.ad, festival: a.festival, durum: a.durum, tarih: a.kTarih, ikut: a.jawab === 'ikut' ? 1 : 0 }; }
 
-  /* ---- okuma ---- */
   var OKU = {
     '/durum': function () { return { ok: true, bakim: false, asgari_surum: 0, sms: false }; }, '/ben': benBic,
     '/ben/data': function () { return { profil: benBic(), jajan: aktif().map(kb), tempat: S.yer.map(function (y) { return yb(y); }) }; },
@@ -142,12 +130,12 @@ var JJMotor = function (ortam) {
     if (m = p.match(/^\/u\/([^\/]+)\/lencana$/)) { kisiAd(m[1]); return { liste: S.lencana }; } throw hata('tidak_ada', 404);
   }
 
-  /* ---- yazma ---- */
   function fotoAl(kod) { kod = String(kod || ''); if (!/^[\w-]{4,60}$/.test(kod)) throw hata('foto_wajib'); if (bul(S.kayit, function (k) { return k.foto.indexOf(kod) >= 0; })) throw hata('foto_dipakai', 409); return kod; }
   function fotoBirak(l) { l.forEach(function (f) { if (!bul(S.yer, function (y) { return y.foto === f; }) && !bul(S.yemek, function (y) { return y.foto === f; }) && !bul(S.kayit, function (k) { return k.foto.indexOf(f) >= 0; }) && ortam.fotoSil) ortam.fotoSil(f); }); }
   function profilYaz(b) {
     var u = S.ben; if ('ad' in b) u.ad = metin(b.ad, 30, 'nama_salah', 2); if ('bio' in b) u.bio = metin(b.bio, 120, 'salah'); if ('gizli' in b) u.gizli = !!b.gizli; if ('dil' in b && ['id', 'tr', 'en'].indexOf(b.dil) >= 0) u.dil = b.dil; if ('kota' in b) { if (!idBul(KAT.kotalar, b.kota)) throw hata('kota_salah'); u.kota = b.kota; }
     if ('kadi' in b) { var k = metin(b.kadi, 20, 'kadi_salah', 3).toLowerCase(); if (!/^[a-z0-9._]{3,20}$/.test(k)) throw hata('kadi_salah'); u.kadi = k; } if (b.avatar) { if (!AILE[b.avatar.c]) throw hata('salah'); u.avatar = { c: b.avatar.c, r: Math.abs(b.avatar.r | 0) % 8 }; }
+    if ('foto' in b) { var eski = u.foto; u.foto = b.foto ? fotoAl(b.foto) : null; if (eski && eski !== u.foto) fotoBirak([eski]); }
   }
   function yaz(metot, p, b) {
     var m, k, y, e, a, l, s, id, n, t, f, once;
@@ -192,7 +180,7 @@ var JJMotor = function (ortam) {
       else if (s === 'bawa') { if (b.id) { l = idBul(a.bawa, b.id); if (!l) throw hata('tidak_ada', 404); l.kisi = l.kisi ? null : 1; } else a.bawa.push({ id: yeni(), ad: metin(b.ad, 50, 'salah', 2), kisi: 1 }); } else if (s === 'lunas') a.lunas = !a.lunas;
       else if (s === 'kunci') { if (b.buka) { a.kTarih = a.kYer = null; a.durum = 'oylama'; } else { l = b.tarih ? idBul(a.tarih, b.tarih) : null; if (l) { a.kTarih = l.zaman; a.durum = 'pasti'; } l = b.tempat ? idBul(a.tempat, b.tempat) : null; if (l) a.kYer = l.id; } } return acaraBic(a);
     }
-    throw hata('butuh_server', 409); // takip, engelleme, sahiplik, şikâyet: başka insan gerektiren her şey
+    throw hata('butuh_server', 409);
   }
 
   this.istek = function (metot, yol, govde) {

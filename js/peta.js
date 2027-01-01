@@ -1,4 +1,3 @@
-// Harita ekranı: canlı karo, mekan iğneleri, süzgeç, bölge arama, yol tarifi; mekan sayfasındaki küçük harita ve konum seçici
 import { S, al, istek, konumAl } from './api.js';
 import { h, ham, D, cz, cizim, ik, puan, $, t, dil3, hataTost, uzaklik, aileAd, resim, tost, yaprak, yaprakKapat, yuvar, yerSatir, titret } from './ortak.js';
 import { haritaKur, haritaAgi } from './harita.js';
@@ -6,20 +5,15 @@ import { git } from './ana.js';
 
 const R = Math.PI / 180; export const metre = (a, b) => { const x = Math.sin((b.lat - a.lat) * R / 2) ** 2 + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.sin((b.lng - a.lng) * R / 2) ** 2; return Math.round(12742e3 * Math.asin(Math.sqrt(x))); };
 const kota = () => D.katalog.kotalar.find(k => k.id === S.kota) || D.katalog.kotalar.find(k => k.id === 'jakarta');
-/* Yakındaki mekanlar: sunucuya konum yaklaşık 100 metreye yuvarlanıp gider, gerçek uzaklık telefonda hesaplanır */
 export async function yakinAl(r) { const p = S.konum, v = await al(`/dekat?lat=${p.lat.toFixed(3)}&lng=${p.lng.toFixed(3)}&r=${r + 100}`); return { ...v, liste: v.liste.map(y => ({ ...y, jarak: metre(p, y) })).filter(y => y.jarak <= r).sort((a, b) => a.jarak - b.jarak) }; }
 
-/* ---------- yol tarifi: telefondaki harita uygulaması ücretsiz açılır ---------- */
 export function rute(y) {
   if (S.demo) return tost(t('contoh'), 'info'); const k = `${y.lat},${y.lng}`, iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   yaprak(h`<h2>${t('rute_buka')}</h2><p class="s kes" style="margin:4px 0 8px">${y.ad}</p>${[...(iphone ? [['Apple Maps', `https://maps.apple.com/?daddr=${k}&q=${encodeURIComponent(y.ad)}`]] : []), ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${k}`], ['Waze', `https://waze.com/ul?ll=${k}&navigate=yes`]].map(([ad, u]) => h`<a class="sira" style="min-height:58px" href="${u}" target="_blank" rel="noopener" data-e="kapat">${ik('arah')}<span style="flex:1" class="b">${ad}</span>${ik('kanan', 'kucuk')}</a>`)}`, { kapat: () => setTimeout(yaprakKapat, 60) });
 }
 
-/* ---------- iğneler ---------- */
-/* Önemli mekanlar çıkartma olarak durur; onlara yer açmak için üst üste gelenler küçük nokta olur */
 export const igne = (y, sec = false, buyuk = false, nokta = false) => nokta && !sec ? h`<button class="ig nk ${y.segel ? 'sgl' : ''}" data-e="igne" data-id="${y.id}" aria-label="${y.ad}"><u></u></button>`.s : h`<button class="ig ${y.segel ? 'sgl' : 'acik'} ${y.rutbe > 1 ? 'jr' : ''} ${sec ? 'sec' : ''}" data-e="igne" data-id="${y.id}" aria-label="${y.ad}${y.n > 1 ? ' +' + (y.n - 1) : ''}">${y.segel ? cz(D.marka.muhur[0], buyuk ? 48 : 34) : h`<span class="yz">${cizim(y.aile || 'bakso', buyuk ? 48 : 40)}</span>`}${!y.segel && y.skor != null && (y.rutbe > 1 || sec || buyuk) ? h`<b>${puan(y.skor)}</b>` : ''}${y.n > 1 && !sec ? h`<i>${y.n > 99 ? '99+' : y.n}</i>` : ''}</button>`.s;
 
-/* ---------- harita ekranı ---------- */
 export function peta(el, odak) {
   el.classList.add('tam'); let l = [], sec = null, tur = 'semua', aile = '', no = 0, z0, sayac = 0, son = null, tekrar = 0; const AILE = ['bakso', 'mie-ayam', 'seblak', 'sate-ayam', 'nasi-goreng', 'soto-ayam', 'ayam-geprek', 'martabak-manis', 'kopi-susu', 'es-campur', 'dimsum'];
   el.innerHTML = h`<div class="pt"><div class="phr"></div><div class="pust"><div class="satir">${yuvar('kiri', t('kembali'), 'geri')}<button class="arama" data-e="ara">${ik('cari')}<span class="kes pq">${t('peta_cari')}</span></button></div><div class="kay pcip"></div></div><div class="palt"><div class="psag">${yuvar('radar', t('radar'), 'git', '/radar')}${yuvar('bidik', t('lokasiku'), 'ben')}</div><div class="pi"></div></div></div>`;
@@ -33,7 +27,6 @@ export function peta(el, odak) {
   const kume = async y => { const d = 58 / (512 * 2 ** hr.k.z) * 360, m = [y.lng - d, y.lat - d, y.lng + d, y.lat + d]; try { const v = await istek('GET', `/peta?b=${m.map(x => x.toFixed(6)).join(',')}&z=22`); yaprak(h`<h2>${t('peta_n', { n: v.liste.length })}</h2><div style="max-height:56vh;overflow-y:auto;margin-top:6px">${v.liste.map(x => yerSatir({ ...x, jarak: S.konum ? metre(S.konum, x) : null }))}</div>`); } catch (e) { hataTost(e); } };
   const birak = () => { if (!sec) return; sec = null; ciz(); if (son) bilgi(son); };
   const ilk = S.konum || kota(), hr = haritaKur($('.phr', el), { lat: ilk.lat, lng: ilk.lng, z: S.konum ? 14.6 : 12.6, dokun: birak, bitti: () => { clearTimeout(z0); z0 = setTimeout(getir, 160); }, agDegisti: ok => { if (ok) getir(); else if (son) bilgi(son); } }); if (S.konum) hr.konum(S.konum);
-  /* İzin daha önce verildiyse harita doğrudan bulunduğun yerden açılır; izin sormaz */
   if (!S.konum && !odak) (S.demo ? Promise.resolve({ state: 'granted' }) : Promise.resolve(navigator.permissions?.query({ name: 'geolocation' }))).then(async p => { if (p?.state !== 'granted') return; const k = await konumAl(); if (!k || !el.isConnected || sec) return; hr.konum(k); hr.git(k.lat, k.lng, 14.6, { sure: 0 }); }).catch(() => { });
   el._sil = () => { hr.sil(); clearTimeout(z0); clearTimeout(tekrar); }; el._tazele = zorla => { hr.yenile(); if (zorla) getir(); }; cipler();
   if (odak) istek('GET', '/yer/' + odak).then(v => { const y = v.yer; l = [{ ...y, aile: v.papan[0]?.aile || v.menu[0]?.aile || y.ipucu, skor: v.papan[0]?.skor ?? null, n: 1 }]; hr.git(y.lat, y.lng, 16, { sure: 0, kay: [0, -70] }); sec = y.id; ciz(); kart(l[0]); }).catch(hataTost);
@@ -44,7 +37,6 @@ export function peta(el, odak) {
   };
 }
 
-/* Yazarken yalnız kendi mekanlarımız aranır; bölge araması kullanıcı isteyince bir kez sorulur (servisin kuralı) */
 function araYaprak(secti) {
   let yer = [], bolge = [], n = 0; const p = yaprak(h`<label class="arama" style="margin:2px 0 8px">${ik('cari')}<input data-i="q" placeholder="${t('peta_cari')}" autocomplete="off" enterkeyhint="search"></label><div class="pl" style="height:min(54vh,430px);overflow-y:auto"></div>`, { yer: b => secti(yer.find(y => y.id === +b.dataset.id)), bolge: b => secti(bolge[+b.dataset.id]), daerah: () => daerah() }, { q: v => { const x = ++n, q = v.trim(); bolge = []; if (q.length < 2) { yer = []; return ciz(''); } setTimeout(async () => { if (x !== n) return; try { const r = await istek('GET', '/cari?tur=yer&q=' + encodeURIComponent(q)); if (x === n) { yer = r.yer; ciz(q); } } catch (e) { hataTost(e); } }, 240); } });
   const satir = (b, i) => h`<button class="sira" style="min-height:58px" data-e="bolge" data-id="${i}"><span class="sirup">${ik('lokasi')}</span><span style="flex:1;min-width:0"><h3 class="kes">${b.ad}</h3><span class="k s kes" style="display:block">${b.alt || ''}</span></span></button>`;
@@ -53,9 +45,6 @@ function araYaprak(secti) {
   $('input', p).addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); e.target.blur(); daerah(); } }); ciz(''); setTimeout(() => $('input', p)?.focus(), 260);
 }
 
-/* ---------- mekan sayfasındaki küçük harita ---------- */
 export function miniHarita(kap, y) { const m = haritaKur(kap, { lat: y.lat, lng: y.lng, z: 15.2, sabit: true }); m.igneler([{ id: 1, lat: y.lat, lng: y.lng, html: igne({ ...y, n: 1 }, false, true) }]); return m; }
-/* ---------- mekan eklerken noktayı seç: harita iğnenin altında kayar ---------- */
 export function titikSec(kap, { lat, lng, z = 16.6 }, degisti) { const dis = document.createElement('div'); dis.className = 'titik'; const ic = document.createElement('div'); dis.append(ic); dis.insertAdjacentHTML('beforeend', h`<span class="ptn" aria-hidden="true">${cz(D.marka.muhur[1], 48)}</span><button class="yuvar acik" data-e="ben" aria-label="${t('lokasiku')}">${ik('bidik')}</button>`.s); kap.replaceChildren(dis); const m = haritaKur(ic, { lat, lng, z, enAz: 10, oynadi: () => dis.classList.add('oyna'), bitti: () => { dis.classList.remove('oyna'); degisti(m.merkez()); } }); if (S.konum) m.konum(S.konum); return m; }
-/* ---------- keşfet kartındaki çizim ---------- */
 export const petaResim = () => ham(`<svg viewBox="0 0 170 176" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="170" height="176" class="pz"/><path class="pc" d="M-6 104q34-22 58 2t10 50q-40 26-74 14Z"/><path class="ps" d="M122-8q-26 40 6 74t24 112h40V-8Z"/><g fill="none" stroke-linecap="round"><path class="py1" d="M-8 78Q60 52 178 92M44-8Q70 80 38 184M-8 152q90-30 186-6M96-8q-14 90 14 192"/><path class="py2" d="M-8 78Q60 52 178 92M96-8q-14 90 14 192"/><path class="py3" d="M44-8Q70 80 38 184M-8 152q90-30 186-6"/></g></svg>`);
